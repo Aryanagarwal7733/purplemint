@@ -17,7 +17,15 @@ import {
 import { useApp } from "../app/context/AppContext";
 import WebsitePreviewStep from "./WebsitePreviewStep";
 
-const EXISTING_EMAILS = ["aanya@example.com", "karinadang.design@gmail.com"];
+const ADMIN_CREDENTIALS = {
+  username: "aryanag",
+  password: "aryanag",
+};
+const EXISTING_EMAILS = [
+  ADMIN_CREDENTIALS.username,
+  "aanya@example.com",
+  "karinadang.design@gmail.com",
+];
 const TAKEN_USERNAMES = ["taken", "creator", "admin", "aanya_taken"];
 
 function GoogleIcon() {
@@ -78,13 +86,13 @@ export default function AuthFlow() {
 
   // Steps: 'landing' | '3a-email' | '3a-phone' | '3b' | '3b-recovery-1' | '3b-recovery-2' | '3c' | '3e' | '3f' | '3f-crop' | '3f-upload-failed' | '3g'
   const [step, setStep] = useState("3a-email");
-  const [emailInput, setEmailInput] = useState("");
+  const [emailInput, setEmailInput] = useState(ADMIN_CREDENTIALS.username);
   const [emailError, setEmailError] = useState("");
 
   const [phoneInput, setPhoneInput] = useState("");
   const [phoneError, setPhoneError] = useState("");
 
-  const [passwordInput, setPasswordInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState(ADMIN_CREDENTIALS.password);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [resentMsg, setResentMsg] = useState(false);
@@ -118,13 +126,14 @@ export default function AuthFlow() {
   function handleEmailSubmit(e) {
     e.preventDefault();
     const trimmed = emailInput.trim();
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+    const isAdminUser = trimmed.toLowerCase() === ADMIN_CREDENTIALS.username;
+    const valid = isAdminUser || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
     if (!valid) {
       setEmailError("Please enter a valid email address.");
       return;
     }
     setEmailError("");
-    setPasswordInput("");
+    setPasswordInput(isAdminUser ? ADMIN_CREDENTIALS.password : "");
     setPasswordError("");
     setUser((prev) => ({ ...prev, email: trimmed }));
     if (EXISTING_EMAILS.includes(trimmed.toLowerCase())) {
@@ -153,6 +162,26 @@ export default function AuthFlow() {
 
   function handleExistingLogin(e) {
     e.preventDefault();
+    const isAdminUser =
+      (user.email || "").toLowerCase() === ADMIN_CREDENTIALS.username;
+    if (isAdminUser) {
+      if (passwordInput !== ADMIN_CREDENTIALS.password) {
+        setPasswordError("Incorrect password. Try again or reset it.");
+        return;
+      }
+      setPasswordError("");
+      setUser((prev) => ({
+        ...prev,
+        email: ADMIN_CREDENTIALS.username,
+        username: ADMIN_CREDENTIALS.username,
+        firstName: "Aryan",
+        lastName: "Agarwal",
+        isLoggedIn: true,
+      }));
+      setBookingsView("dashboard");
+      router.push("/bookings");
+      return;
+    }
     if (passwordInput.trim().toLowerCase() === "wrong" || passwordInput.length < 6) {
       setPasswordError("Incorrect password. Try again or reset it.");
       return;
@@ -464,7 +493,8 @@ export default function AuthFlow() {
 
                 <input
                   id="auth-email"
-                  type="email"
+                  type="text"
+                  autoComplete="username"
                   className={`auth-input ${emailError ? "error" : ""}`}
                   placeholder="you@email.com"
                   value={emailInput}
