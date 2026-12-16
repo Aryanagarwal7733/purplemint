@@ -1,6 +1,20 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useSyncExternalStore } from "react";
+
+const SESSION_STORAGE_KEY = "creators_app_session";
+
+const DEFAULT_USER = {
+  email: "aanya@example.com",
+  phone: "+91 98765 43210",
+  firstName: "Aanya",
+  lastName: "Kapoor",
+  username: "aanya",
+  avatarUrl: null,
+  themeColor: "Purple",
+  themeFont: "Geist",
+  isLoggedIn: false,
+};
 
 const AppContext = createContext(null);
 
@@ -164,19 +178,69 @@ export const DEFAULT_BOOKING_RULES = {
   bookUpTo: "30 days ahead",
 };
 
+const emptySubscribe = () => () => {};
+
+function readStoredUser() {
+  if (typeof window === "undefined") return DEFAULT_USER;
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        return { ...DEFAULT_USER, ...parsed };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_USER;
+}
+
 export function AppProvider({ children }) {
+  const authLoaded = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
   // Creator auth & profile
-  const [user, setUser] = useState({
-    email: "aanya@example.com",
-    phone: "+91 98765 43210",
-    firstName: "Aanya",
-    lastName: "Kapoor",
-    username: "aanya",
-    avatarUrl: null,
-    themeColor: "Purple",
-    themeFont: "Geist",
-    isLoggedIn: false,
-  });
+  const [userState, setUserState] = useState(null);
+  const user = userState ?? (authLoaded ? readStoredUser() : DEFAULT_USER);
+
+  function setUser(updater) {
+    setUserState((prev) => {
+      const base = prev ?? readStoredUser();
+      return typeof updater === "function" ? updater(base) : updater;
+    });
+  }
+
+  function persistUser(nextUser) {
+    try {
+      if (nextUser?.isLoggedIn) {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextUser));
+      } else {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function loginUser(updates = {}) {
+    setUserState((prev) => {
+      const base = prev ?? readStoredUser();
+      const next = { ...base, ...updates, isLoggedIn: true };
+      persistUser(next);
+      return next;
+    });
+  }
+
+  function logout() {
+    const reset = { ...DEFAULT_USER, isLoggedIn: false };
+    setUserState(reset);
+    persistUser(reset);
+    setCallNotification("none");
+  }
 
   // Bookings flow state
   const [bookingsView, setBookingsView] = useState("dashboard"); // 'intro' | 'dashboard' | 'availability'
@@ -223,6 +287,9 @@ export function AppProvider({ children }) {
       value={{
         user,
         setUser,
+        authLoaded,
+        loginUser,
+        logout,
         bookingsView,
         setBookingsView,
         activeBookingsTab,

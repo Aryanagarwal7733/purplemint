@@ -82,7 +82,7 @@ const SAMPLE_PORTRAIT_DATA_URI =
 
 export default function AuthFlow() {
   const router = useRouter();
-  const { user, setUser, setBookingsView } = useApp();
+  const { user, setUser, loginUser, setBookingsView } = useApp();
 
   // Steps: 'landing' | '3a-email' | '3a-phone' | '3b' | '3b-recovery-1' | '3b-recovery-2' | '3c' | '3e' | '3f' | '3f-crop' | '3f-upload-failed' | '3g'
   const [step, setStep] = useState("3a-email");
@@ -170,14 +170,12 @@ export default function AuthFlow() {
         return;
       }
       setPasswordError("");
-      setUser((prev) => ({
-        ...prev,
+      loginUser({
         email: ADMIN_CREDENTIALS.username,
         username: ADMIN_CREDENTIALS.username,
         firstName: "Aryan",
         lastName: "Agarwal",
-        isLoggedIn: true,
-      }));
+      });
       setBookingsView("dashboard");
       router.push("/bookings");
       return;
@@ -187,7 +185,7 @@ export default function AuthFlow() {
       return;
     }
     setPasswordError("");
-    setUser((prev) => ({ ...prev, isLoggedIn: true }));
+    loginUser();
     setBookingsView("dashboard");
     router.push("/bookings");
   }
@@ -293,7 +291,10 @@ export default function AuthFlow() {
           setOpen={setDemoMenuOpen}
           currentStep={step}
           onSelect={(target) => applyDemoPreset(target)}
-          onGoBookings={() => router.push("/bookings")}
+          onGoBookings={() => {
+            loginUser();
+            router.push("/bookings");
+          }}
         />
       </>
     );
@@ -1188,7 +1189,10 @@ export default function AuthFlow() {
         setOpen={setDemoMenuOpen}
         currentStep={step}
         onSelect={applyDemoPreset}
-        onGoBookings={() => router.push("/bookings")}
+        onGoBookings={() => {
+          loginUser();
+          router.push("/bookings");
+        }}
       />
     </div>
   );

@@ -21,7 +21,7 @@ const FONT_OPTIONS = [
 
 export default function WebsitePreviewStep({ onBack }) {
   const router = useRouter();
-  const { user, setUser, setBookingsView } = useApp();
+  const { user, setUser, loginUser, setBookingsView } = useApp();
   const [feedFilter, setFeedFilter] = useState("All");
   const [reminderSet, setReminderSet] = useState(false);
 
@@ -37,7 +37,7 @@ export default function WebsitePreviewStep({ onBack }) {
     ((user.firstName?.[0] || "A") + (user.lastName?.[0] || "K")).toUpperCase();
 
   function finishOnboarding(targetView) {
-    setUser((prev) => ({ ...prev, isLoggedIn: true }));
+    loginUser();
     setBookingsView(targetView);
     router.push("/bookings");
   }

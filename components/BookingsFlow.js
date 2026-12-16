@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -20,11 +20,15 @@ import {
 import { useApp } from "../app/context/AppContext";
 import Sidebar from "./Sidebar";
 import AvailabilityView from "./AvailabilityView";
+import DashboardSections from "./DashboardSections";
 import CallNotifications, { CallLobbyModal } from "./CallNotifications";
 
 export default function BookingsFlow() {
   const router = useRouter();
   const {
+    user,
+    authLoaded,
+    logout,
     bookingsView,
     setBookingsView,
     setActiveBookingsTab,
@@ -36,8 +40,15 @@ export default function BookingsFlow() {
     pastCalls,
     callNotification,
     setCallNotification,
+    activeNav,
     setActiveNav,
   } = useApp();
+
+  useEffect(() => {
+    if (authLoaded && !user.isLoggedIn) {
+      router.replace("/");
+    }
+  }, [authLoaded, user.isLoggedIn, router]);
 
   const [pendingLeaveModal, setPendingLeaveModal] = useState(false);
   const [pendingLeaveTarget, setPendingLeaveTarget] = useState(null);
@@ -53,9 +64,14 @@ export default function BookingsFlow() {
       router.push("/");
       return;
     }
-    if (bookingsView === "availability" && hasUnsavedAvailability) {
+    if (activeNav === "Bookings" && bookingsView === "availability" && hasUnsavedAvailability) {
       setPendingLeaveTarget({ type: "nav", navName });
       setPendingLeaveModal(true);
+      return;
+    }
+    if (navName === "Logout") {
+      logout();
+      router.push("/");
       return;
     }
     setActiveNav(navName);
@@ -78,9 +94,14 @@ export default function BookingsFlow() {
     if (pendingLeaveTarget.type === "view") {
       setBookingsView(pendingLeaveTarget.view);
     } else if (pendingLeaveTarget.type === "nav") {
-      setActiveNav(pendingLeaveTarget.navName);
-      if (pendingLeaveTarget.navName === "Bookings") {
-        setBookingsView("dashboard");
+      if (pendingLeaveTarget.navName === "Logout") {
+        logout();
+        router.push("/");
+      } else {
+        setActiveNav(pendingLeaveTarget.navName);
+        if (pendingLeaveTarget.navName === "Bookings") {
+          setBookingsView("dashboard");
+        }
       }
     }
     setPendingLeaveTarget(null);
@@ -112,6 +133,10 @@ export default function BookingsFlow() {
 
   const nextCall = upcomingCalls[0];
 
+  if (!authLoaded || !user.isLoggedIn) {
+    return null;
+  }
+
   return (
     <div className="app-shell">
       <Sidebar onNavigate={handleNavigateSidebar} />
@@ -132,8 +157,19 @@ export default function BookingsFlow() {
           }
         />
 
+        {/* NON-BOOKINGS SIDEBAR VIEWS */}
+        {activeNav !== "Bookings" && (
+          <DashboardSections
+            activeNav={activeNav}
+            onGoBookings={() => {
+              setActiveNav("Bookings");
+              setBookingsView("dashboard");
+            }}
+          />
+        )}
+
         {/* VIEW 1: C0 (alt) — Bookings: First-time intro */}
-        {bookingsView === "intro" && (
+        {activeNav === "Bookings" && bookingsView === "intro" && (
           <div>
             <div className="page-header-row">
               <div>
@@ -339,7 +375,7 @@ export default function BookingsFlow() {
         )}
 
         {/* VIEW 2: C48 — Bookings Main Dashboard */}
-        {bookingsView === "dashboard" && (
+        {activeNav === "Bookings" && bookingsView === "dashboard" && (
           <div>
             <div className="page-header-row">
               <div>
@@ -740,7 +776,7 @@ export default function BookingsFlow() {
         )}
 
         {/* VIEW 3: C5 / C25 / C26 / C26b / C27 / C40 / C40b / C41 / C42 — Availability & Pricing */}
-        {bookingsView === "availability" && (
+        {activeNav === "Bookings" && bookingsView === "availability" && (
           <AvailabilityView
             onAttemptLeave={handleAttemptLeaveAvailability}
             pendingLeaveModal={pendingLeaveModal}
@@ -971,15 +1007,22 @@ export default function BookingsFlow() {
               {[
                 {
                   label: "C0 — First-time Intro",
-                  action: () => setBookingsView("intro"),
+                  action: () => {
+                    setActiveNav("Bookings");
+                    setBookingsView("intro");
+                  },
                 },
                 {
                   label: "C48 — Bookings Dashboard",
-                  action: () => setBookingsView("dashboard"),
+                  action: () => {
+                    setActiveNav("Bookings");
+                    setBookingsView("dashboard");
+                  },
                 },
                 {
                   label: "C5 — Availability Tab",
                   action: () => {
+                    setActiveNav("Bookings");
                     setActiveBookingsTab("Availability");
                     setBookingsView("availability");
                   },
@@ -987,6 +1030,7 @@ export default function BookingsFlow() {
                 {
                   label: "Pricing Tab",
                   action: () => {
+                    setActiveNav("Bookings");
                     setActiveBookingsTab("Pricing");
                     setBookingsView("availability");
                   },

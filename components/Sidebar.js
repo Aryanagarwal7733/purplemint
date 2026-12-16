@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   BarChart3,
   BookOpen,
@@ -10,6 +10,7 @@ import {
   ChevronsUpDown,
   Gem,
   Home,
+  LogOut,
   MessageSquare,
   Wallet,
   Zap,
@@ -18,6 +19,7 @@ import { useApp } from "../app/context/AppContext";
 
 export default function Sidebar({ onNavigate }) {
   const { user, activeNav } = useApp();
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const handle = user.username || "aanya";
   const initials =
@@ -150,27 +152,102 @@ export default function Sidebar({ onNavigate }) {
         })}
       </div>
 
-      <div className="sidebar-user-card">
-        <div className="sidebar-website-left">
-          <span className="sidebar-mini-avatar">{bottomInitials}</span>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: "#18181b" }}>
-              {displayFullName}
+      <div style={{ position: "relative" }}>
+        {accountMenuOpen && (
+          <div
+            style={{
+              position: "absolute",
+              bottom: "calc(100% + 8px)",
+              left: 0,
+              right: 0,
+              background: "#ffffff",
+              border: "1px solid #e4e4e7",
+              borderRadius: 10,
+              padding: 8,
+              boxShadow: "0 12px 32px rgba(0,0,0,0.12)",
+              zIndex: 30,
+            }}
+          >
+            <div style={{ fontSize: 11, color: "#71717a", padding: "4px 8px 6px" }}>
+              Signed in as <strong style={{ color: "#18181b" }}>{displayFullName}</strong>
             </div>
-            <div
+            <button
+              type="button"
+              onClick={() => {
+                setAccountMenuOpen(false);
+                onNavigate("Logout");
+              }}
               style={{
-                fontSize: 10.5,
-                color: "#71717a",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "7px 8px",
+                borderRadius: 7,
+                border: "none",
+                background: "#fef2f2",
+                color: "#dc2626",
+                fontSize: 12.5,
+                fontWeight: 600,
               }}
             >
-              {displayEmail}
+              <LogOut size={14} />
+              <span>Log out</span>
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="sidebar-user-card"
+          style={{ width: "100%", textAlign: "left" }}
+          onClick={() => setAccountMenuOpen((v) => !v)}
+          title="Account & Log out"
+        >
+          <div className="sidebar-website-left">
+            <span className="sidebar-mini-avatar">{bottomInitials}</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#18181b" }}>
+                {displayFullName}
+              </div>
+              <div
+                style={{
+                  fontSize: 10.5,
+                  color: "#71717a",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {displayEmail}
+              </div>
             </div>
           </div>
-        </div>
-        <ChevronsUpDown size={14} color="#71717a" />
+          <ChevronsUpDown size={14} color="#71717a" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate("Logout")}
+          style={{
+            width: "100%",
+            marginTop: 6,
+            padding: "7px 10px",
+            borderRadius: 8,
+            border: "1px solid #e4e4e7",
+            background: "#ffffff",
+            color: "#52525b",
+            fontSize: 12,
+            fontWeight: 600,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+          }}
+        >
+          <LogOut size={13} />
+          <span>Log out</span>
+        </button>
       </div>
     </aside>
   );
