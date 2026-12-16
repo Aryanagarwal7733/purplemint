@@ -86,13 +86,13 @@ export default function AuthFlow() {
 
   // Steps: 'landing' | '3a-email' | '3a-phone' | '3b' | '3b-recovery-1' | '3b-recovery-2' | '3c' | '3e' | '3f' | '3f-crop' | '3f-upload-failed' | '3g'
   const [step, setStep] = useState("3a-email");
-  const [emailInput, setEmailInput] = useState(ADMIN_CREDENTIALS.username);
+  const [emailInput, setEmailInput] = useState("");
   const [emailError, setEmailError] = useState("");
 
   const [phoneInput, setPhoneInput] = useState("");
   const [phoneError, setPhoneError] = useState("");
 
-  const [passwordInput, setPasswordInput] = useState(ADMIN_CREDENTIALS.password);
+  const [passwordInput, setPasswordInput] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [resentMsg, setResentMsg] = useState(false);
@@ -133,7 +133,7 @@ export default function AuthFlow() {
       return;
     }
     setEmailError("");
-    setPasswordInput(isAdminUser ? ADMIN_CREDENTIALS.password : "");
+    setPasswordInput("");
     setPasswordError("");
     setUser((prev) => ({ ...prev, email: trimmed }));
     if (EXISTING_EMAILS.includes(trimmed.toLowerCase())) {
